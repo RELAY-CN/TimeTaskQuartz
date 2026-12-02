@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="320" viewBox="0 0 1000 320" role="img" aria-labelledby="title desc">
+  <title id="title">TimeTaskQuartz 调度流程</title><desc id="desc">应用通过 TimeTaskManage 注册 JobDetail 和 Trigger，Quartz 将到期任务交给 RunnableRun 执行进程内回调；默认存储为 RAMJobStore。</desc>
+  <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="#456c86"/></marker></defs>
+  <rect width="1000" height="320" rx="16" fill="#f3f7fa"/>
+  <g font-family="sans-serif" text-anchor="middle" fill="#233e50"><text x="500" y="40" font-size="24">一次注册，由 Quartz 管理触发时机</text>
+    <g stroke="#456c86" stroke-width="2" fill="white"><rect x="25" y="90" width="230" height="100" rx="10"/><rect x="365" y="90" width="270" height="100" rx="10"/><rect x="745" y="90" width="230" height="100" rx="10"/></g>
+    <g font-size="21"><text x="140" y="127">TimeTaskManage</text><text x="500" y="127">Quartz Scheduler</text><text x="860" y="127">RunnableRun</text></g>
+    <g font-size="16"><text x="140" y="160">JobDetail + Trigger</text><text x="500" y="160">RAMJobStore · 工作线程池</text><text x="860" y="160">执行进程内 Lambda</text><text x="500" y="243">倒计时 / 固定间隔 / Cron</text><text x="500" y="278">任务与回调随进程结束；应用启动时重新注册</text></g>
+    <g stroke="#456c86" stroke-width="2" fill="none" marker-end="url(#a)"><path d="M255 140H360"/><path d="M635 140H740"/></g>
+  </g>
+</svg>
