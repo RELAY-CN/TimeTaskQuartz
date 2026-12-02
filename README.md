@@ -2,6 +2,10 @@
 
 基于 **Quartz** 的 Kotlin 定时任务管理库，为 `IronCore` 提供简单易用的定时任务支持。
 
+![TimeTaskManage 将任务动作与 Trigger 注册到 Quartz，再由工作线程执行回调](docs/images/scheduling.svg)
+
+[调度与生命周期](docs/architecture.md) · [迁移指南](docs/migration.md)
+
 ## 特性
 
 - 🎯 **简单易用** - 提供简洁的 API，无需深入了解 Quartz 的复杂配置
@@ -32,7 +36,7 @@ dependencies {
 }
 ```
 
-升级已有项目时，请先阅读 [迁移指南](MIGRATION.md)。
+升级已有项目时，请先阅读 [迁移指南](docs/migration.md)。
 
 ### 基本使用
 
@@ -416,7 +420,7 @@ taskManager.cronTask("cron", "0 * * * * ?") { println("cron") }
 
 ## 版本变更
 
-本次 API 契约修正的行为变化与升级检查项见 [迁移指南](MIGRATION.md)。
+本次 API 契约修正的行为变化与升级检查项见 [迁移指南](docs/migration.md)。
 
 ### v1.1.0 (当前)
 
