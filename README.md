@@ -462,26 +462,34 @@ taskManager.cronTask("cron", "0 * * * * ?") { println("cron") }
 - JDK 11+
 - Gradle 8.14.2+
 
-### 构建命令
+### 使用普通 JDK 构建和测试
+
+`test` 默认加载 GraalVM 的 `native-image-agent`。使用普通 JDK 时，通过
+`-PdisableGraalVmAgent=true` 关闭元数据采集。
 
 ```powershell
 # 构建项目
-gradle build
+gradle build -PdisableGraalVmAgent=true
 
 # 运行测试
-gradle test
+gradle test -PdisableGraalVmAgent=true
 
 # 打包
 gradle jar
+```
 
-# 采集本轮 Native Image 元数据后打包（两条命令之间不要执行 clean）
+### 使用 GraalVM 采集 Native Image 元数据
+
+将 `JAVA_HOME` 指向包含 `native-image-agent` 的 GraalVM，然后依次运行以下命令。两条命令之间保留 `build` 目录。
+
+```powershell
 gradle test --rerun-tasks
 gradle jar
 ```
 
-`test` 成功后会把 GraalVM Agent 元数据写入 `build/generated-resources`；后续独立执行的
-`jar` 会将其注入标准运行时路径。`--rerun-tasks` 用于确保本轮实际执行 Agent 采集；当前任务图
-会在采集完成前先构建项目 JAR，因此不能用反向依赖把这两个阶段合并为单一任务。
+`--rerun-tasks` 确保本轮执行采集。测试成功后，元数据写入
+`build/generated-resources/META-INF/native-image/kim.der/TimeTaskQuartz`。
+测试期间会先构建项目 JAR。采集完成后单独运行 `jar`，将本轮生成的元数据打包到 JAR 的同名路径。
 
 ## 许可证
 
