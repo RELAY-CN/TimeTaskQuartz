@@ -12,7 +12,7 @@
 - ⏰ **多种调度方式** - 支持倒计时、固定间隔、Cron 表达式三种调度方式
 - 🔄 **任务管理** - 支持任务的添加、暂停、恢复、删除、重调度和查询
 - 🛡️ **稳定可靠** - 基于成熟的 Quartz 2.5.1，默认使用内存任务存储
-- 📦 **轻量级** - 仅依赖 Quartz，任务回调保存在当前进程内
+- 📦 **轻量级** - 依赖 Quartz 与 SLF4J API，任务回调保存在当前进程内
 - 🧩 **Kotlin DSL** - 提供流畅的 DSL 语法创建任务
 - ⚡ **性能优化** - 可配置线程池大小，优化资源使用
 
@@ -109,8 +109,10 @@ if (taskManager.contains("myTimedTask", "default")) {
     taskManager.remove("myTimedTask", "default")
 }
 
-// 关闭任务管理器
-taskManager.shutdownNow()
+// 将关闭操作放在应用退出流程中，避免注册后立即关闭而取消未来触发。
+fun onApplicationExit() {
+    taskManager.shutdown()
+}
 ```
 
 #### Kotlin 扩展 & DSL
@@ -187,6 +189,8 @@ taskManager.cronTask("cron", CronExpressions.EVERY_MINUTE) { println("cron") }
 #### 批量管理
 
 ```kotlin
+import kim.der.timetask.extensions.*
+
 // 暂停默认组所有任务
 taskManager.pauseAll()
 
@@ -227,7 +231,7 @@ val allJobInfo = taskManager.getAllJobInfo()
 
 | 属性 | 类型 | 说明 |
 |-----|------|------|
-| `isRunning` | `Boolean` | 调度器是否正在运行 |
+| `isRunning` | `Boolean` | 已启动且尚未关闭；待机时也可能为 true，需同时检查 `isStandby` |
 | `isStandby` | `Boolean` | 调度器是否处于待机模式 |
 | `jobCount` | `Int` | 当前任务总数 |
 
@@ -249,16 +253,16 @@ val allJobInfo = taskManager.getAllJobInfo()
 | `resume(name, group)` | `Boolean` | 恢复暂停的任务 |
 | `remove(name, group)` | `Boolean` | 删除任务 |
 | `triggerNow(name, group)` | `Boolean` | 额外触发一次任务，不改变原定调度 |
-| `reschedule(name, group, newIntervalMillis)` | `Boolean` | 更新间隔任务并保留有限任务的剩余重复次数；类型不匹配时返回 `false` |
+| `reschedule(name, group, newIntervalMillis)` | `Boolean` | 重建 `SimpleTrigger`（包括尚存的倒计时），从当前时刻触发并保留剩余次数；类型不匹配返回 `false`，非正间隔抛 `IllegalArgumentException` |
 | `reschedule(name, group, newCron)` | `Boolean` | 更新 Cron 任务并保留原时区；类型不匹配时返回 `false` |
-| `getJobState(name, group)` | `JobState?` | 获取任务状态 |
+| `getJobState(name, group)` | `JobState?` | 查询同名计划 Trigger 的状态；无 Trigger 或查询失败返回 `null` |
 
 #### 调度器控制
 
 | 方法 | 说明 |
 |-----|------|
-| `shutdown(waitForJobsToComplete)` | 关闭调度器 |
-| `shutdownNow()` | 立即关闭调度器（不等待当前任务完成） |
+| `shutdown(waitForJobsToComplete)` | 关闭调度器，默认等待正在执行的回调结束，不等待未来计划任务 |
+| `shutdownNow()` | 关闭调度器且不等待当前回调；默认配置下不主动中断正在执行的回调 |
 | `standby()` | 将调度器置于待机模式 |
 | `resume()` | 从待机模式恢复 |
 
@@ -266,9 +270,9 @@ val allJobInfo = taskManager.getAllJobInfo()
 
 | 值 | 说明 |
 |---|------|
-| `NORMAL` | 正常运行中 |
+| `NORMAL` | Trigger 正常等待调度，不表示回调正在执行 |
 | `PAUSED` | 已暂停 |
-| `BLOCKED` | 被阻塞（正在执行中） |
+| `BLOCKED` | Quartz 将 Trigger 标记为阻塞，不是通用的执行中状态 |
 | `COMPLETE` | 已完成 |
 | `ERROR` | 错误状态 |
 
@@ -384,7 +388,8 @@ val description = describeCron(dailyAt830)     // 表达式描述
 
 `everySeconds()`、`everyMinutes()` 和 `everyHours()` 按 Quartz Cron 字段边界步进，
 并不保证从任务注册或上次执行时刻起经过固定时长后触发。例如 `everyHours(5)`
-会在每天的 0、5、10、15、20 点触发。需要严格固定间隔时，请使用 `TimeTaskManage.every()`。
+会在每天的 0、5、10、15、20 点触发。需要按固定毫秒间隔安排触发时，请使用 `TimeTaskManage.every()`。
+实际执行仍受线程池和 misfire 处理影响；`every()` 创建的固定间隔 Trigger 使用 `NextWithExistingCount` 策略，不保证回调按墙钟严格准时执行。
 
 ### DSL（`kim.der.timetask.dsl`）
 
@@ -422,7 +427,9 @@ taskManager.cronTask("cron", "0 * * * * ?") { println("cron") }
 
 本次 API 契约修正的行为变化与升级检查项见 [迁移指南](docs/migration.md)。
 
-### v1.1.0 (当前)
+### API 变更说明
+
+以下记录 API 演进；发布制品版本号使用 Git short hash，并非固定的 `v1.1.0`。
 
 #### 新增功能
 - `TimeTaskManage` 支持自定义线程池大小
@@ -459,8 +466,8 @@ taskManager.cronTask("cron", "0 * * * * ?") { println("cron") }
 
 ### 要求
 
-- JDK 11+
-- Gradle 8.14.2+
+- JVM 字节码目标为 11；构建 JDK 需与 Gradle 和 Kotlin 插件兼容，CI 使用 JDK 24
+- 仓库 Wrapper 固定 Gradle 8.14.2；使用本地 Gradle 时选用兼容版本
 
 ### 使用普通 JDK 构建和测试
 
@@ -489,7 +496,8 @@ gradle jar
 
 `--rerun-tasks` 确保本轮执行采集。测试成功后，元数据写入
 `build/generated-resources/META-INF/native-image/kim.der/TimeTaskQuartz`。
-测试期间会先构建项目 JAR。采集完成后单独运行 `jar`，将本轮生成的元数据打包到 JAR 的同名路径。
+标准 `test` 负责执行测试与采集；采集完成后单独运行 `jar`，将本轮生成的元数据打包到 JAR 的同名路径。
+发布形态的 API 契约另由 `publishedApiContractTest` 验证，`check` 会包含该任务。
 
 ## 许可证
 

@@ -579,7 +579,7 @@ class TimeTaskManage {
     /**
      * 更新任务的执行间隔。
      *
-     * 仅适用于使用 SimpleSchedule 的任务（通过 [addTimedTask] 创建的间隔任务）。
+     * 适用于同名 [SimpleTrigger]，包括尚未移除的倒计时 Trigger。
      * 当前实现会重建一个同类型 trigger，并从“调用 reschedule 的当前时刻”重新开始计算下一次触发时间。
      * 有限重复任务会保留尚未执行的剩余次数，不会被转换为永久任务。
      *
@@ -587,6 +587,7 @@ class TimeTaskManage {
      * @param group 任务组名
      * @param newIntervalMillis 新的执行间隔（毫秒）
      * @return 如果更新成功返回 `true`；任务不存在、类型不匹配或 Quartz 重建失败时返回 `false`
+     * @throws IllegalArgumentException 当 [newIntervalMillis] 不大于 0 时抛出
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
      */

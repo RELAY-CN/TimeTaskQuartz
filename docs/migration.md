@@ -15,7 +15,7 @@ TimeTaskQuartz 的传递依赖，则仍需显式添加兼容版本的 Quartz。
 
 两个重调度重载现在只接受与参数类型对应的任务：
 
-- `reschedule(name, group, newIntervalMillis)` 仅处理 `SimpleTrigger` 间隔任务。
+- `reschedule(name, group, newIntervalMillis)` 处理 `SimpleTrigger`，包括尚未移除的倒计时 Trigger；新间隔必须为正，否则抛出 `IllegalArgumentException`。
 - `reschedule(name, group, newCron)` 仅处理 `CronTrigger` 任务。
 - 任务不存在或 Trigger 类型不匹配时返回 `false`，原任务保持不变。
 
@@ -24,11 +24,11 @@ TimeTaskQuartz 的传递依赖，则仍需显式添加兼容版本的 Quartz。
 ```kotlin
 val updated = taskManager.reschedule("cleanup", "default", 60_000L)
 if (!updated) {
-    // 任务不存在、不是间隔任务，或 Quartz 重调度失败
+    // 任务不存在、不是 SimpleTrigger，或 Quartz 重调度失败
 }
 ```
 
-成功重调度时还会保留以下调度属性：
+SimpleTrigger 重建时使用 `startNow()`，会从调用时刻重新安排触发，不保留原倒计时时刻。成功重调度时还会保留以下调度属性：
 
 - 有限 `SimpleTrigger` 会保留尚未执行的剩余重复次数，不会变成无限任务。
 - `CronTrigger` 会继续使用原 Trigger 的时区，不会回落到系统默认时区。
@@ -66,7 +66,7 @@ if (!updated) {
 - `CronBuilder.everyMinutes(15)` 在每小时的 0、15、30、45 分触发。
 - `CronBuilder.everyHours(5)` 在每天的 0、5、10、15、20 点触发；20 点到次日 0 点只有 4 小时。
 
-如果业务需要严格的固定间隔，请改用 SimpleTrigger 封装 `every()`：
+如果业务需要按固定毫秒间隔安排触发，请使用 SimpleTrigger 封装 `every()`。实际执行仍受线程池和 misfire 影响；本库使用 `NextWithExistingCount` 策略，不保证回调严格准时执行：
 
 ```kotlin
 import kim.der.timetask.extensions.every
