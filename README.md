@@ -20,13 +20,27 @@
 
 ### 添加依赖
 
+制品仓库地址由发布方提供；本仓库没有固定的公共 Maven 发布地址。首次从源码试用，可在本仓库运行：
+
+```sh
+gradle publishMavenPublicationToTestRepository -PdisableGraalVmAgent=true
+git rev-parse --short HEAD
+```
+
+第一条命令发布到 `build/test-maven-repository/`，版本为第二条命令输出的 Git short hash。然后在消费项目配置该目录的绝对路径；替换下面的路径和版本占位符：
+
 ```kotlin
 // build.gradle.kts
-// 当前发布版本号使用 Git short hash，例如 90845eb
+repositories {
+    maven { url = uri("/absolute/path/TimeTaskQuartz/build/test-maven-repository") }
+    mavenCentral()
+}
 dependencies {
     implementation("kim.der:TimeTaskQuartz:版本号")
 }
 ```
+
+Windows 路径可写为 `C:/path/TimeTaskQuartz/build/test-maven-repository`。此目录只用于本地试用，不需要配置远端发布凭据。运行 `gradle publishedApiContractTest -PdisableGraalVmAgent=true` 可重新发布并验证外部消费者仅声明本库也能编译公开的 Quartz API。
 
 TimeTaskQuartz 传递依赖 Quartz 与 `slf4j-api`。应用侧如果需要日志输出，请自行接入一个 SLF4J 实现，例如 Logback：
 
