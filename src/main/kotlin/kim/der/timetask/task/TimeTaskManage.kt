@@ -81,10 +81,13 @@ class TimeTaskManage {
     constructor() : this(DEFAULT_THREAD_POOL_SIZE)
 
     /**
-     * 使用指定线程池大小创建任务管理器。
+     * 使用指定线程池大小创建并立即启动任务管理器。
+     *
+     * 调用方持有关闭责任，应在业务结束时调用 shutdown 或 shutdownNow 释放 Quartz 线程。
      *
      * @param threadPoolSize 线程池大小，范围 [1, 100]，默认为 5
      * @throws IllegalArgumentException 如果线程池大小超出范围
+     * @throws SchedulerException Quartz 初始化或启动失败
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
      */
@@ -107,9 +110,12 @@ class TimeTaskManage {
     }
 
     /**
-     * 使用自定义 Quartz 配置创建任务管理器。
+     * 使用自定义 Quartz 配置创建并立即启动任务管理器。
+     *
+     * 调用方负责关闭；动作是进程内函数对象，自定义 JobStore 需自行满足其存储约束。
      *
      * @param properties Quartz 配置属性
+     * @throws SchedulerException Quartz 初始化或启动失败
      * @see <a href="http://www.quartz-scheduler.org/documentation/quartz-2.3.0/configuration/">Quartz Configuration</a>
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
@@ -120,7 +126,9 @@ class TimeTaskManage {
     }
 
     /**
-     * 检查调度器是否正在运行。
+     * 检查调度器是否已启动且尚未关闭。
+     *
+     * 待机不会清除已启动标记，因此本属性为 true 不代表正在触发任务；另见 isStandby。
      *
      * @return 如果调度器已启动且未关闭，返回 `true`
      * @author Dr (dr@der.kim)
@@ -165,6 +173,7 @@ class TimeTaskManage {
      * 此方法不会等待当前正在执行的任务完成后再返回。
      * 关闭后，此管理器实例不可再使用。
      *
+     * @throws SchedulerException Quartz 查询或关闭失败
      * @see shutdown
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
@@ -181,6 +190,7 @@ class TimeTaskManage {
      * @param waitForJobsToComplete 是否等待正在执行的任务完成
      *        - `true`：等待所有任务完成后关闭
      *        - `false`：不等待当前任务完成，但不会主动中断正在执行的任务
+     * @throws SchedulerException Quartz 查询或关闭失败
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
      */
@@ -196,6 +206,7 @@ class TimeTaskManage {
      * 待机模式下，调度器不会触发任何任务，但任务定义仍然保留。
      * 可以通过 [resume] 恢复调度。
      *
+     * @throws SchedulerException Quartz 无法进入待机
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
      */
@@ -206,6 +217,7 @@ class TimeTaskManage {
     /**
      * 从待机模式恢复调度器。
      *
+     * @throws SchedulerException Quartz 查询或恢复失败
      * @see standby
      * @author Dr (dr@der.kim)
      * @date 2025-11-21

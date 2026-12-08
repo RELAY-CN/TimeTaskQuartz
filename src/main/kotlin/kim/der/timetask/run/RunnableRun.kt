@@ -41,7 +41,9 @@ class RunnableRun : Job {
     /**
      * 执行任务。
      *
-     * 从 JobDataMap 中获取存储的 Lambda 函数并执行。
+     * 在 Quartz 工作线程读取 mergedJobDataMap 中的进程内函数并同步执行。
+     * 回调之间可能并发，捕获的共享业务状态由调用方同步。Exception 包装后交给 Quartz；
+     * Error 不在当前捕获范围内。
      *
      * @param context Quartz 提供的任务执行上下文
      * @throws JobExecutionException 如果任务执行失败或找不到执行函数

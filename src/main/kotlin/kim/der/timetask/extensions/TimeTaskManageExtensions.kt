@@ -235,7 +235,7 @@ fun TimeTaskManage.getState(name: String): JobState? = getJobState(name, DEFAULT
  * 暂停指定组的所有任务。
  *
  * @param group 任务组名，默认为 [DEFAULT_GROUP]
- * @return 暂停的任务数量
+ * @return 操作前查询到的匹配数；查询或暂停异常时为 0，不保证与并发变更后的数量一致
  * @author Dr (dr@der.kim)
  * @date 2025-11-21
  */
@@ -253,7 +253,7 @@ fun TimeTaskManage.pauseAll(group: String = DEFAULT_GROUP): Int {
  * 恢复指定组的所有任务。
  *
  * @param group 任务组名，默认为 [DEFAULT_GROUP]
- * @return 恢复的任务数量
+ * @return 操作前查询到的匹配数；查询或恢复异常时为 0，不保证与并发变更后的数量一致
  * @author Dr (dr@der.kim)
  * @date 2025-11-21
  */
@@ -268,7 +268,9 @@ fun TimeTaskManage.resumeAll(group: String = DEFAULT_GROUP): Int {
 }
 
 /**
- * 删除指定组的所有任务。
+ * 删除查询时属于指定组的任务，逐项执行且不提供整组事务。
+ *
+ * 单项失败不计入成功数；外层查询或遍历异常时返回 0，已删除的任务不会恢复。
  *
  * @param group 任务组名，默认为 [DEFAULT_GROUP]
  * @return 删除的任务数量
@@ -289,7 +291,9 @@ fun TimeTaskManage.removeAll(group: String = DEFAULT_GROUP): Int {
 }
 
 /**
- * 清空所有任务。
+ * 按查询结果逐项删除任务，不锁定其他调用方新增的任务。
+ *
+ * 返回成功删除数；查询或遍历异常时返回 0，已发生的删除不会回滚。
  *
  * @return 删除的任务数量
  * @author Dr (dr@der.kim)
