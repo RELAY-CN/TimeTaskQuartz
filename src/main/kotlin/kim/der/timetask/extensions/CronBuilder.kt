@@ -34,12 +34,19 @@ object CronBuilder {
      * @date 2025-11-21
      */
     enum class DayOfWeek(internal val cronValue: String) {
+        /** 星期日，对应 Quartz 星期字段 `SUN`。 */
         SUNDAY("SUN"),
+        /** 星期一，对应 Quartz 星期字段 `MON`。 */
         MONDAY("MON"),
+        /** 星期二，对应 Quartz 星期字段 `TUE`。 */
         TUESDAY("TUE"),
+        /** 星期三，对应 Quartz 星期字段 `WED`。 */
         WEDNESDAY("WED"),
+        /** 星期四，对应 Quartz 星期字段 `THU`。 */
         THURSDAY("THU"),
+        /** 星期五，对应 Quartz 星期字段 `FRI`。 */
         FRIDAY("FRI"),
+        /** 星期六，对应 Quartz 星期字段 `SAT`。 */
         SATURDAY("SAT")
     }
 

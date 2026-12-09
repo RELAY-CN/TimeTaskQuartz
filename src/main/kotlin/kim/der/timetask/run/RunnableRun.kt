@@ -31,6 +31,9 @@ import org.quartz.JobExecutionException
  */
 class RunnableRun : Job {
 
+    /**
+     * 保存 [RunnableRun] 与触发器构建逻辑共享的内部常量，不提供公开成员。
+     */
     companion object {
         /**
          * JobDataMap 中存储执行函数的键名。
