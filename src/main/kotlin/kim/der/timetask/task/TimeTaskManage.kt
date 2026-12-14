@@ -376,7 +376,7 @@ class TimeTaskManage {
      * @param cron Cron 表达式（6位或7位）
      * @param timeZone 时区，默认为系统默认时区
      * @param runnable 要执行的操作
-     * @throws IllegalArgumentException 如果 Cron 表达式无效
+     * @throws RuntimeException Quartz 无法解析表达式时包装原始的 [java.text.ParseException]
      * @throws SchedulerException 如果任务添加失败
      *
      * ## Cron 表达式格式
@@ -703,7 +703,12 @@ class TimeTaskManage {
 
     /**
      * 为计划触发器写入回调和描述，沿用任务的名称与分组，供状态查询和重调度按同一标识定位。
-     * [configure] 决定首次触发时刻或调度规则，此时尚未向 Quartz 注册任务。
+     *
+     * @param key 与计划触发器同名同组的任务标识
+     * @param description 供查询接口读取的触发器描述
+     * @param action 计划触发和手动触发共享的进程内回调
+     * @param configure 设置首次触发时刻或调度规则的配置块
+     * @return 已完成配置、尚未注册到 Quartz 的触发器
      */
     private fun buildTrigger(
         key: JobKey,
@@ -722,6 +727,8 @@ class TimeTaskManage {
     /**
      * 将计划触发器与任务一起注册，并让 [triggerNow] 能从任务本身取得同一个回调。
      *
+     * @param key 新建任务的名称和分组
+     * @param trigger 由 [buildTrigger] 创建并携带回调的计划触发器
      * @param storeDurably 最后一个触发器移除后是否仍保留任务定义。此选项不负责跨进程恢复回调。
      * @throws SchedulerException Quartz 拒绝注册，例如同组内已有同名任务。
      */

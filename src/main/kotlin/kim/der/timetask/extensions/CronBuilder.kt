@@ -234,6 +234,9 @@ object CronBuilder {
     /**
      * 仅校验 Cron 中的 24 小时制时刻，日期和星期由各构建方法单独处理。
      *
+     * @param hour 从午夜起算的小时数
+     * @param minute 当前小时内的分钟数
+     * @param second 当前分钟内的秒数
      * @throws IllegalArgumentException 小时超出 0..23，或分、秒超出 0..59。
      */
     private fun validateTime(hour: Int, minute: Int, second: Int) {
