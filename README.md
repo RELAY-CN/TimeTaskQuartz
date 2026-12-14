@@ -267,7 +267,7 @@ val allJobInfo = taskManager.getAllJobInfo()
 | `resume(name, group)` | `Boolean` | 恢复暂停的任务 |
 | `remove(name, group)` | `Boolean` | 删除任务 |
 | `triggerNow(name, group)` | `Boolean` | 额外触发一次任务，不改变原定调度 |
-| `reschedule(name, group, newIntervalMillis)` | `Boolean` | 重建 `SimpleTrigger`（包括尚存的倒计时），从当前时刻触发并保留剩余次数；类型不匹配返回 `false`，非正间隔抛 `IllegalArgumentException` |
+| `reschedule(name, group, newIntervalMillis)` | `Boolean` | 重建 `SimpleTrigger`（包括尚未触发的倒计时），从当前时刻触发并保留剩余次数。类型不匹配或次数用尽返回 `false`，非正间隔抛 `IllegalArgumentException` |
 | `reschedule(name, group, newCron)` | `Boolean` | 更新 Cron 任务并保留原时区；类型不匹配时返回 `false` |
 | `getJobState(name, group)` | `JobState?` | 查询同名计划 Trigger 的状态；无 Trigger 或查询失败返回 `null` |
 

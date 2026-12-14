@@ -42,15 +42,30 @@ class TaskBuilder(
     private var group: String = DEFAULT_GROUP,
     private var description: String = "",
 ) {
+    /** 倒计时或间隔任务的首次触发时间，单位为 Unix 毫秒。相对延迟在设置时换算。 */
     private var startTime: Long? = null
+
+    /** 固定间隔的毫秒数。未配置倒计时或 Cron 时，非空值使 [build] 选择间隔任务。 */
     private var intervalTime: Long? = null
+
+    /** 交给 Quartz 解析的表达式。Cron 分支按表达式取触发点，忽略 [startTime]。 */
     private var cronExpression: String? = null
+
+    /** 注册时使用最后一次设置的回调，未设置时 [build] 跳过注册。 */
     private var action: (() -> Unit)? = null
+
+    /** [delay] 选中一次性任务，之后修改开始时间不会取消这一选择。 */
     private var isCountdown: Boolean = false
+
+    /** 间隔任务在首次触发后还要重复的次数，零表示只触发一次。 */
     private var repeatCount: Int = REPEAT_FOREVER
 
+    /** DSL 省略分组和重复次数时使用的默认值。 */
     private companion object {
+        /** 与管理器便捷查询和批量操作使用同一默认组。 */
         const val DEFAULT_GROUP = "default"
+
+        /** 对应 Quartz 的无限重复标记，也是 [repeatCount] 允许的最小值。 */
         const val REPEAT_FOREVER = -1
     }
 
@@ -99,7 +114,7 @@ class TaskBuilder(
     }
 
     /**
-     * 设置任务开始时间。
+     * 设置倒计时或间隔任务的开始时间。单独调用不会选择任务类型，详见 [build]。
      *
      * @param timestamp Unix 时间戳（毫秒）
      * @return 当前构建器实例，支持链式调用
@@ -112,7 +127,7 @@ class TaskBuilder(
     }
 
     /**
-     * 设置任务开始时间为当前时间加上指定延迟。
+     * 将倒计时或间隔任务的开始时间设为当前时间加上指定延迟。单独调用不会选择任务类型。
      *
      * @param delayMillis 延迟毫秒数
      * @return 当前构建器实例，支持链式调用
@@ -149,6 +164,7 @@ class TaskBuilder(
      *
      * @param count 重复次数，-1 表示无限重复
      * @return 当前构建器实例，支持链式调用
+     * @throws IllegalArgumentException 如果 [count] 小于 `-1`
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
      */

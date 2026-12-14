@@ -15,7 +15,7 @@ TimeTaskQuartz 的传递依赖，则仍需显式添加兼容版本的 Quartz。
 
 两个重调度重载现在只接受与参数类型对应的任务：
 
-- `reschedule(name, group, newIntervalMillis)` 处理 `SimpleTrigger`，包括尚未移除的倒计时 Trigger；新间隔必须为正，否则抛出 `IllegalArgumentException`。
+- `reschedule(name, group, newIntervalMillis)` 处理仍有剩余次数的 `SimpleTrigger`，包括尚未触发的倒计时。新间隔必须为正，否则抛出 `IllegalArgumentException`。
 - `reschedule(name, group, newCron)` 仅处理 `CronTrigger` 任务。
 - 任务不存在或 Trigger 类型不匹配时返回 `false`，原任务保持不变。
 
@@ -35,6 +35,7 @@ SimpleTrigger 重建时使用 `startNow()`，会从调用时刻重新安排触�
 
 其中 Quartz 的 `repeatCount` 不包含首次执行。例如 `repeatCount = 2` 表示总共执行 3 次；
 任务已经执行一次后再重调度，只会保留剩余的 2 次执行机会。
+Quartz 在回调开始前就会计入本次触发。如果最后一次回调仍在执行，重调度返回 `false`，原回调继续执行，结束后由 Quartz 正常清理。
 
 ## 倒计时任务的 `triggerNow()` 是额外执行
 

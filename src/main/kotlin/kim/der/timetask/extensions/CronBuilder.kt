@@ -51,7 +51,7 @@ object CronBuilder {
     }
 
     /**
-     * 创建每 N 秒执行的 Cron 表达式。
+     * 从每分钟的第 0 秒开始按 [seconds] 步进，下一分钟重新从 0 开始。
      *
      * @param seconds 间隔秒数，范围 [1, 59]
      * @return Cron 表达式
@@ -65,7 +65,7 @@ object CronBuilder {
     }
 
     /**
-     * 创建每 N 分钟执行的 Cron 表达式。
+     * 从每小时的第 0 分开始按 [minutes] 步进，下一小时重新从 0 开始。
      *
      * @param minutes 间隔分钟数，范围 [1, 59]
      * @return Cron 表达式
@@ -79,7 +79,7 @@ object CronBuilder {
     }
 
     /**
-     * 创建每 N 小时执行的 Cron 表达式。
+     * 从每天的 0 点开始按 [hours] 步进。例如步长为 5 时，20 点之后的触发点是次日 0 点。
      *
      * @param hours 间隔小时数，范围 [1, 23]
      * @return Cron 表达式
@@ -231,6 +231,11 @@ object CronBuilder {
         return "$second $minute $hour ? * SAT,SUN"
     }
 
+    /**
+     * 仅校验 Cron 中的 24 小时制时刻，日期和星期由各构建方法单独处理。
+     *
+     * @throws IllegalArgumentException 小时超出 0..23，或分、秒超出 0..59。
+     */
     private fun validateTime(hour: Int, minute: Int, second: Int) {
         require(hour in 0..23) { "Hour must be between 0 and 23, got: $hour" }
         require(minute in 0..59) { "Minute must be between 0 and 59, got: $minute" }

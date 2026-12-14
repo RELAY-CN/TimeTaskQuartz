@@ -871,6 +871,51 @@ class TimeTaskManageTest {
         }
 
         @Test
+        @DisplayName("最后一次回调执行期间重调度不能增加执行机会")
+        fun `reschedule rejects exhausted countdown during its callback`() {
+            val calls = AtomicInteger()
+            val started = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val name = "running-countdown"
+            taskManager.addCountdown(name, "system", "最后一次触发", System.currentTimeMillis()) {
+                calls.incrementAndGet()
+                started.countDown()
+                release.await(5, TimeUnit.SECONDS)
+            }
+
+            // 固定在 Quartz 已发出最后一次触发、但尚未回收原任务的窗口。
+            val updated = try {
+                assertThat(started.await(3, TimeUnit.SECONDS)).isTrue()
+                val current = taskManager.scheduler.getTrigger(TriggerKey(name, "system")) as SimpleTrigger
+                assertThat(current.timesTriggered).isEqualTo(1)
+                assertThat(current.nextFireTime).isNull()
+                taskManager.reschedule(name, "system", 1_000)
+            } finally {
+                release.countDown()
+            }
+
+            assertThat(waitUntil { !taskManager.contains(name, "system") }).isTrue()
+            assertAll(
+                { assertThat(updated).isFalse() },
+                { assertThat(calls.get()).isEqualTo(1) },
+            )
+        }
+
+        @Test
+        @DisplayName("尚未到期的倒计时重调度后只执行一次")
+        fun `reschedule keeps the one remaining countdown execution`() {
+            val calls = AtomicInteger()
+            val name = "future-countdown"
+            taskManager.addCountdown(name, "system", "尚未触发", System.currentTimeMillis() + 60_000) {
+                calls.incrementAndGet()
+            }
+
+            assertThat(taskManager.reschedule(name, "system", 1_000)).isTrue()
+            assertThat(waitUntil { !taskManager.contains(name, "system") }).isTrue()
+            assertThat(calls.get()).isEqualTo(1)
+        }
+
+        @Test
         @DisplayName("Cron 重调度保留原任务时区")
         fun `cron reschedule preserves configured time zone`() {
             // Given：使用与 JVM 默认值不同的业务时区创建 Cron 任务。

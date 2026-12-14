@@ -53,6 +53,7 @@ class TimeTaskManage {
      */
     internal val scheduler: Scheduler
 
+    /** 与 [RunnableRun] 约定的回调键，以及内置调度器的线程池配置范围。 */
     private companion object {
         /** JobDataMap 中存储执行函数的键名 */
         private const val RUN_DATA_KEY = "run"
@@ -591,14 +592,14 @@ class TimeTaskManage {
     /**
      * 更新任务的执行间隔。
      *
-     * 适用于同名 [SimpleTrigger]，包括尚未移除的倒计时 Trigger。
+     * 适用于仍有计划触发次数的同名 [SimpleTrigger]，包括尚未触发的倒计时。
      * 当前实现会重建一个同类型 trigger，并从“调用 reschedule 的当前时刻”重新开始计算下一次触发时间。
      * 有限重复任务会保留尚未执行的剩余次数，不会被转换为永久任务。
      *
      * @param name 任务名称
      * @param group 任务组名
      * @param newIntervalMillis 新的执行间隔（毫秒）
-     * @return 如果更新成功返回 `true`；任务不存在、类型不匹配或 Quartz 重建失败时返回 `false`
+     * @return 更新成功返回 `true`。任务不存在、类型不匹配、次数已用尽或 Quartz 重建失败时返回 `false`。
      * @throws IllegalArgumentException 当 [newIntervalMillis] 不大于 0 时抛出
      * @author Dr (dr@der.kim)
      * @date 2025-11-21
@@ -610,10 +611,11 @@ class TimeTaskManage {
             val triggerKey = TriggerKey.triggerKey(name, group)
             val oldTrigger = scheduler.getTrigger(triggerKey) as? SimpleTrigger ?: return false
             val remainingRepeatCount =
-                if (oldTrigger.repeatCount == SimpleTrigger.REPEAT_INDEFINITELY) {
-                    SimpleTrigger.REPEAT_INDEFINITELY
-                } else {
-                    (oldTrigger.repeatCount - oldTrigger.timesTriggered).coerceAtLeast(0)
+                when {
+                    oldTrigger.repeatCount == SimpleTrigger.REPEAT_INDEFINITELY -> SimpleTrigger.REPEAT_INDEFINITELY
+                    // 最后一次回调尚未结束时仍能查到 Trigger。新 Trigger 即使重复零次也会首发一次。
+                    oldTrigger.timesTriggered > oldTrigger.repeatCount -> return false
+                    else -> oldTrigger.repeatCount - oldTrigger.timesTriggered
                 }
 
             val newTrigger = TriggerBuilder.newTrigger()
@@ -699,6 +701,10 @@ class TimeTaskManage {
         }
     }
 
+    /**
+     * 为计划触发器写入回调和描述，沿用任务的名称与分组，供状态查询和重调度按同一标识定位。
+     * [configure] 决定首次触发时刻或调度规则，此时尚未向 Quartz 注册任务。
+     */
     private fun buildTrigger(
         key: JobKey,
         description: String,
@@ -713,6 +719,12 @@ class TimeTaskManage {
             .apply(configure)
             .build()
 
+    /**
+     * 将计划触发器与任务一起注册，并让 [triggerNow] 能从任务本身取得同一个回调。
+     *
+     * @param storeDurably 最后一个触发器移除后是否仍保留任务定义。此选项不负责跨进程恢复回调。
+     * @throws SchedulerException Quartz 拒绝注册，例如同组内已有同名任务。
+     */
     private fun scheduleJob(
         key: JobKey,
         trigger: Trigger,
@@ -722,8 +734,6 @@ class TimeTaskManage {
             JobBuilder
                 .newJob(RunnableRun::class.java)
                 .withIdentity(key)
-                // triggerNow 直接触发 JobDetail，不携带原 Trigger 的 JobDataMap；
-                // 同步写入回调可保证计划触发和手动触发都执行同一业务动作。
                 .usingJobData(JobDataMap(trigger.jobDataMap))
                 .requestRecovery(true)
                 .apply { if (storeDurably) storeDurably(true) }
